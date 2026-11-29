@@ -698,9 +698,12 @@ list({
                 return(grepl("^-?[ABC][0-9]{4}$", nest_id))
             }
             if (!is.na(species) && species %in% names(prefix_map)) {
+                if (species == "BADO") {
+                    return(grepl("^BA[0-9]{4,5}$|^-BA[0-9]{4}$", nest_id))
+                }
                 return(grepl(paste0("^-?", prefix_map[[species]], "[0-9]{4}$"), nest_id))
             }
-            grepl("^(^-?[ABC][0-9]{4}$)|(^-?(BA|WR|SN|BF)[0-9]{4}$)$", nest_id)
+            grepl("^-?[ABC][0-9]{4}$|^BA[0-9]{4,5}$|^-BA[0-9]{4}$|^-?(WR|SN|BF)[0-9]{4}$", nest_id)
         }, z$site, z$species, raw_nest, USE.NAMES = FALSE)
         bad_idx <- which(!nest_ok)
         if (length(bad_idx) == 0) {
@@ -715,7 +718,7 @@ list({
                     ifelse(
                         z$site[bad_idx] == "CR",
                         "Cass River nest_id must use plot + gps_id + sequence, e.g. B0112 or -B0203.",
-                        "Non-CR nest_id values must use the species prefix plus four digits, e.g. BA0804 or -BA0804."
+                        "Non-CR BADO nest_id values may use a two- or three-digit tally, e.g. BA0804 or BA33112; negative brood IDs retain four digits."
                     )
                 )
             )

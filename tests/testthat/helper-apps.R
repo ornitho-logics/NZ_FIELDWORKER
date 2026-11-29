@@ -131,8 +131,9 @@ load_gpxui_wiring <- function() {
     TRUE
   }
 
-  env$gpx_ui <- function() {
+  env$gpx_ui <- function(gps_ids, export_tables = NULL) {
     calls$ui <- calls$ui + 1
+    calls$gps_ids <- gps_ids
     shiny::tags$main(id = "gpxui-test-ui", "GPS manager")
   }
 

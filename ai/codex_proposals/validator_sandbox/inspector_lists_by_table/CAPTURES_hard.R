@@ -848,7 +848,7 @@ list({
             z[, `:=`(rowid, .I)]
         }
         cr_pos <- "^[ABC][0-9]{4}$"
-        noncr_pos <- "^BA[0-9]{4}$"
+        noncr_pos <- "^BA[0-9]{4,5}$"
         cr_neg <- "^-[ABC][0-9]{4}$"
         noncr_neg <- "^-BA[0-9]{4}$"
         nest_chr <- trimws(as.character(z$nest_id))
