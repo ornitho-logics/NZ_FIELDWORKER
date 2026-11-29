@@ -1,5 +1,8 @@
 # Temporarily pausing data-entry validation
 
+For the GPS 33 nest-ID extension, see
+[non-Cass BADO nest IDs](noncr_bado_nest_ids.md).
+
 The reviewed validators are preserved, not retired. A temporary validation
 pause is an operator decision, not a change to the scientific protocol.
 Merging this documentation does not install anything, change the live pause,

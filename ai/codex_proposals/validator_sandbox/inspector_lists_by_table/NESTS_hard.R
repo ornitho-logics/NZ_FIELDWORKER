@@ -301,11 +301,11 @@ list({
         z <- data.table::copy(x)
         z[, `:=`(rowid, .I)]
         empty <- data.table::data.table(rowid = integer(), variable = character(), reason = character())
-        # Both the observer/GPS code and running tally use two digits from 01 to 99.
-        # This includes currently deployed GPS ID 22, e.g. C2201 or BA2201.
+        # The GPS code uses two digits. Non-CR BADO tallies may reach three digits,
+        # e.g. BA33112 means GPS 33, tally 112; CR and WRYB retain two digits.
         cr_pat <- "^[ABC](0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$"
         cr_wryb_pat <- "^WR(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$"
-        noncr_bado_pat <- "^BA(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$"
+        noncr_bado_pat <- "^BA(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9]|[1-9][0-9]{2})$"
         raw <- trimws(as.character(z$nest_id))
         nest_key <- toupper(raw)
         site_key <- toupper(trimws(as.character(z$site)))
@@ -355,7 +355,7 @@ list({
                                 ifelse(
                                     site_key[bad_idx] == "CR",
                                     "Cass River BADO nest_id must use plot + gps_id + sequence, e.g. B0112.",
-                                    "Non-CR BADO nest_id must use BA + gps_id + sequence, e.g. BA0804."
+                                    "Non-CR BADO nest_id must use BA + two-digit gps_id + two- or three-digit sequence, e.g. BA0804 or BA33112."
                                 )
                             )
                         )
@@ -1700,9 +1700,13 @@ list({
             )]
 
             # A discovery identity is shared across CR plots and the non-CR BA prefix:
-            # prefix + GPS digits + the observer/GPS running tally, e.g. B0203 or BA0203.
-            id_pat <- "^([ABC]|BA)([0-9]{2})([0-9]{2})$"
-            valid_current <- !is.na(z$nest_key) & grepl(id_pat, z$nest_key)
+            # prefix + two GPS digits + the running tally, e.g. B0203 or BA33112.
+            id_pat <- "^([ABC]|BA)([0-9]{2})([0-9]{2,3})$"
+            valid_id <- function(value) {
+                !is.na(value) & grepl(id_pat, value) &
+                    (startsWith(value, "BA") | nchar(value) == 5L)
+            }
+            valid_current <- valid_id(z$nest_key)
             current <- z[which(valid_current), .(rowid, nest_key, event_date, event_time)]
 
             if (nrow(current) == 0) {
@@ -1734,7 +1738,7 @@ list({
                     !is.na(nest_key) & nzchar(nest_key),
                     nest_key
                 ])
-                valid_existing <- !is.na(existing_raw$nest_key) & grepl(id_pat, existing_raw$nest_key)
+                valid_existing <- valid_id(existing_raw$nest_key)
                 existing_raw <- existing_raw[which(
                     valid_existing & trimws(as.character(nest_state)) %in% c("S", "F")
                 )]
@@ -1764,7 +1768,8 @@ list({
                 if (nrow(same_tally) > 0) {
                     used_tallies <- seen[gps_code == candidate$gps_code, tally]
                     next_tally <- if (length(used_tallies) == 0) 1L else max(used_tallies) + 1L
-                    suggested_id <- if (next_tally <= 99L) {
+                    max_tally <- if (candidate$prefix == "BA") 999L else 99L
+                    suggested_id <- if (next_tally <= max_tally) {
                         paste0(candidate$prefix, candidate$gps_code, sprintf("%02d", next_tally))
                     } else {
                         NA_character_
@@ -1775,7 +1780,7 @@ list({
                         reason = if (is.na(suggested_id)) {
                             paste0(
                                 "nest_id tally ", candidate$gps_code, sprintf("%02d", candidate$tally),
-                                " is already assigned to another discovered nest or scrape, and no unused two-digit tally remains for this GPS ID."
+                                " is already assigned to another discovered nest or scrape, and no unused tally remains for this GPS ID."
                             )
                         } else {
                             paste0(

@@ -159,7 +159,7 @@ list({
             z[, `:=`(rowid, .I)]
         }
         cr_pat <- "^[ABC](0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$"
-        legacy_pat <- "^(BA|WR|SN|BF)(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9])$"
+        legacy_pat <- "^(BA(0[1-9]|[1-9][0-9])(0[1-9]|[1-9][0-9]|[1-9][0-9]{2})|(WR|SN|BF)(0[1-9]|[1-9][0-9]){2})$"
         raw <- trimws(as.character(z$nest_id))
         bad_idx <- which(!is.na(z$nest_id) & nzchar(raw) & (grepl("^-", raw) | !(grepl(cr_pat, raw) | grepl(legacy_pat, raw))))
         if (length(bad_idx) == 0) {
